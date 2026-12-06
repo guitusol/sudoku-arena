@@ -6,17 +6,58 @@
 class VaultStorage {
   constructor() {
     this.STORAGE_KEY = 'sudoku_arena_vault_v1';
+    this.CLEANUP_FLAG_KEY = 'sudoku_arena_vault_seed_cleanup_v1';
+    this._purgeLegacySeedVault();
+  }
+
+  /**
+   * Limpieza única de los 3 retos de prueba inyectados automáticamente
+   * en versiones anteriores, preservando cualquier reto creado o escaneado por el usuario.
+   */
+  _purgeLegacySeedVault() {
+    try {
+      if (localStorage.getItem(this.CLEANUP_FLAG_KEY) === '1') return;
+      const raw = localStorage.getItem(this.STORAGE_KEY);
+      if (raw) {
+        const list = JSON.parse(raw);
+        if (Array.isArray(list)) {
+          const legacyIds = new Set([
+            'vault_1792446017139_608',
+            'vault_1792445787185_303',
+            'vault_1792445349872_247'
+          ]);
+          const cleaned = list.filter(item => !(item && legacyIds.has(item.id) && !item.timesPlayed));
+          if (cleaned.length !== list.length) {
+            if (cleaned.length === 0) {
+              localStorage.removeItem(this.STORAGE_KEY);
+            } else {
+              localStorage.setItem(this.STORAGE_KEY, JSON.stringify(cleaned));
+            }
+          }
+        }
+      }
+      localStorage.setItem(this.CLEANUP_FLAG_KEY, '1');
+    } catch (e) {
+      // Ignorar errores de almacenamiento
+    }
   }
 
   getAll() {
     try {
       const data = localStorage.getItem(this.STORAGE_KEY);
-      const list = data ? JSON.parse(data) : [];
+      let list = data ? JSON.parse(data) : [];
+      if (!Array.isArray(list) || list.length === 0) {
+        return [];
+      }
       return Array.isArray(list) ? list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) : [];
     } catch (e) {
       console.error('Error al leer la bóveda de retos:', e);
       return [];
     }
+  }
+
+  getDefaultVault() {
+    return [];
   }
 
   saveAll(list) {

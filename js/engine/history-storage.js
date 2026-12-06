@@ -7,6 +7,41 @@
 class HistoryStorage {
   constructor() {
     this.STORAGE_KEY = 'sudoku_arena_player_history_v1';
+    this.CLEANUP_FLAG_KEY = 'sudoku_arena_seed_cleanup_v1';
+    this._purgeLegacySeedRecords();
+  }
+
+  /**
+   * Limpieza única de los 3 registros de demostración que versiones anteriores
+   * inyectaban automáticamente en navegadores nuevos. Preserva cualquier partida
+   * real jugada por el usuario.
+   */
+  _purgeLegacySeedRecords() {
+    try {
+      if (localStorage.getItem(this.CLEANUP_FLAG_KEY) === '1') return;
+      const raw = localStorage.getItem(this.STORAGE_KEY);
+      if (raw) {
+        const list = JSON.parse(raw);
+        if (Array.isArray(list)) {
+          const isLegacySeed = (r) => r && (
+            (r.id === 'game_1' && Number(r.seed) === 12345 && Number(r.score) === 1605) ||
+            (r.id === 'game_2' && Number(r.seed) === 67890 && Number(r.score) === 1705) ||
+            (r.id === 'game_3' && Number(r.seed) === 99999 && Number(r.score) === 1680)
+          );
+          const cleaned = list.filter(r => !isLegacySeed(r));
+          if (cleaned.length !== list.length) {
+            if (cleaned.length === 0) {
+              localStorage.removeItem(this.STORAGE_KEY);
+            } else {
+              localStorage.setItem(this.STORAGE_KEY, JSON.stringify(cleaned));
+            }
+          }
+        }
+      }
+      localStorage.setItem(this.CLEANUP_FLAG_KEY, '1');
+    } catch (e) {
+      // Ignorar errores de almacenamiento
+    }
   }
 
   /**
@@ -17,8 +52,7 @@ class HistoryStorage {
       const data = localStorage.getItem(this.STORAGE_KEY);
       let list = data ? JSON.parse(data) : [];
       if (!Array.isArray(list) || list.length === 0) {
-        list = this.getDefaultHistory();
-        this.saveAll(list);
+        return [];
       }
 
       let needsSave = false;
@@ -90,53 +124,7 @@ class HistoryStorage {
   }
 
   getDefaultHistory() {
-    return [
-      {
-        id: "game_2",
-        timestamp: 1729760880000,
-        difficulty: "dificil",
-        mode: "standard",
-        seed: 67890,
-        score: 1705,
-        maxTheoreticalScore: 1840,
-        autonomyIndex: 93,
-        rank: "Gran Maestro Puro (Mente de Acero)",
-        rankKey: "rank_grandmaster",
-        timeSeconds: 1286,
-        peeksCount: 0,
-        errorsCount: 9
-      },
-      {
-        id: "game_3",
-        timestamp: 1729683000000,
-        difficulty: "dificil",
-        mode: "standard",
-        seed: 99999,
-        score: 1680,
-        maxTheoreticalScore: 1815,
-        autonomyIndex: 93,
-        rank: "Gran Maestro Puro (Mente de Acero)",
-        rankKey: "rank_grandmaster",
-        timeSeconds: 1476,
-        peeksCount: 0,
-        errorsCount: 9
-      },
-      {
-        id: "game_1",
-        timestamp: 1729884840000,
-        difficulty: "dificil",
-        mode: "standard",
-        seed: 12345,
-        score: 1605,
-        maxTheoreticalScore: 1680,
-        autonomyIndex: 96,
-        rank: "Gran Maestro Puro (Mente de Acero)",
-        rankKey: "rank_grandmaster",
-        timeSeconds: 3127,
-        peeksCount: 0,
-        errorsCount: 5
-      }
-    ];
+    return [];
   }
 
   /**
