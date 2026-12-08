@@ -32,16 +32,16 @@ class HallOfFameEngine {
         ageGroup: 'legend',
         difficulty: 'endemoniado',
         diffLabel: 'Endemoniado',
-        score: 3735,
-        pureScore: 3137,
-        timeSeconds: 1283,
-        autonomyIndex: 84,
+        score: 4055,
+        pureScore: 3731,
+        timeSeconds: 1167,
+        autonomyIndex: 92,
         peeksCount: 0,
-        errorsCount: 11,
-        seed: 64683,
+        errorsCount: 5,
+        seed: 60291,
         verified: true,
         rank: 'Gran Maestro Puro',
-        date: '2026-11-16'
+        date: '2026-11-28'
       },
       {
         id: 'master_1',
@@ -482,14 +482,13 @@ class HallOfFameEngine {
       list.push(playerMaster);
     }
 
-    // Deduplicación estricta por id, por fundador o por nombre+ciudad
+    // Deduplicación estricta por nombre+ciudad o identificador
     const seen = new Set();
     const deduplicated = [];
     list.forEach(m => {
-      const isFounder = (m.id === 'master_founder' || m.deviceUuid === 'founder_guillermo' || (m.name && m.name.toLowerCase().includes('guillermo')));
-      const key = isFounder
-        ? 'founder_guillermo'
-        : (m.name && m.city ? (m.name.trim().toLowerCase() + '_' + m.city.trim().toLowerCase()) : (m.id || m.deviceUuid));
+      const key = (m.name && m.city)
+        ? (m.name.trim().toLowerCase() + '_' + m.city.trim().toLowerCase())
+        : (m.id || m.deviceUuid);
       if (!seen.has(key)) {
         seen.add(key);
         deduplicated.push(m);
