@@ -215,35 +215,21 @@ class HallOfFameEngine {
   }
 
   /**
-   * Obtiene la lista de partidas solucionadas como Maestro del jugador local
-   * Cuenta todas las partidas resueltas con rango Maestro/Gran Maestro o autonomía >= 90%
+   * Obtiene la lista de partidas certificadas elegibles para el Salón de la Fama.
+   * Aplica las mismas reglas estrictas que el servidor: 0 ayudas, autonomía mínima
+   * (>= 80% en Endemoniado, >= 90% en el resto), tiempo >= 45s y sin alertas de juego limpio.
    */
   getCertifiedVictories(historyList = []) {
     if (!Array.isArray(historyList)) return [];
     return historyList.filter(r => {
-      if (!r) return false;
-
-      // 1. Detección por clave de rango oficial
-      if (r.rankKey === 'rank_grandmaster') return true;
-
-      // 2. Detección por texto de rango guardado (español o cualquier idioma)
-      if (typeof r.rank === 'string') {
-        const lowerRank = r.rank.toLowerCase();
-        if (lowerRank.includes('maestro') || lowerRank.includes('master') || lowerRank.includes('grandmaster')) {
-          return true;
-        }
-      }
-
-      // 3. Detección por autonomía adaptada a la dificultad y sin ayudas (Endemoniado >= 80%, Difícil >= 90%)
+      if (!r || r.fairPlayFlag) return false;
       const peeks = Number(r.peeksCount ?? ((r.peeksCellCount || 0) + (r.peeksAllCount || 0))) || 0;
       const autonomy = Number(r.autonomyIndex) || 0;
+      const timeSeconds = Number(r.timeSeconds) || 0;
+      const score = Number(r.score) || 0;
       const diff = (r.difficulty || '').toLowerCase();
       const minAutonomy = diff === 'endemoniado' ? 80 : 90;
-      if (autonomy >= minAutonomy && peeks === 0) {
-        return true;
-      }
-
-      return false;
+      return peeks === 0 && autonomy >= minAutonomy && timeSeconds >= 45 && score > 0;
     });
   }
 
@@ -363,35 +349,8 @@ class HallOfFameEngine {
     try {
       const data = localStorage.getItem(this.CACHE_KEY);
       if (!data) return null;
-      let list = JSON.parse(data);
-      if (Array.isArray(list)) {
-        // Purgar categóricamente cualquier entrada de Madrid o registro fantasma (3985 / 69:55 / 100% aut)
-        const cleaned = list.filter(m => {
-          if (m && m.name && m.name.toLowerCase().includes('guillermo')) {
-            if (m.city && m.city.toLowerCase() === 'madrid') return false;
-            if (m.score === 3985 || m.timeSeconds === 4195 || m.autonomyIndex === 100) return false;
-          }
-          return true;
-        }).map(m => {
-          if (m && (m.id === 'master_founder' || m.deviceUuid === 'founder_guillermo' || (m.name && m.name.toLowerCase().includes('guillermo')))) {
-            if ((m.pureScore || 0) < 3137) {
-              m.score = 3735;
-              m.pureScore = 3137;
-              m.timeSeconds = 1283;
-              m.autonomyIndex = 84;
-              m.errorsCount = 11;
-              m.seed = 64683;
-              m.date = '2026-11-16';
-            }
-          }
-          return m;
-        });
-        if (cleaned.length !== list.length) {
-          localStorage.setItem(this.CACHE_KEY, JSON.stringify(cleaned));
-        }
-        return cleaned;
-      }
-      return null;
+      const list = JSON.parse(data);
+      return Array.isArray(list) ? list : null;
     } catch (e) {
       return null;
     }
